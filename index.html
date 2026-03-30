@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>動物 QR 挑戰</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #d9d3cc;
+      --bg-deep: #c9c2ba;
+      --card: #f2eeea;
+      --card-edge: #e0d9d2;
+      --text: #4a433c;
+      --muted: #7a726a;
+      --accent: #8b9d8e;
+      --accent-hover: #7a8c7e;
+      --rose-dust: #b5a199;
+      --ok: #7d9b86;
+      --bad: #b8958c;
+      --shadow: rgba(74, 67, 60, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background:
+        radial-gradient(ellipse 120% 80% at 50% -20%, #e8e2dc 0%, transparent 55%),
+        linear-gradient(165deg, var(--bg) 0%, var(--bg-deep) 45%, #bfb8b0 100%);
+      color: var(--text);
+      padding: 1rem;
+    }
+    h1 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin: 0 0 0.5rem;
+      letter-spacing: 0.06em;
+      color: var(--text);
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      line-height: 1.55;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .legend span { color: var(--rose-dust); font-weight: 600; }
+    .panel {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--card-edge);
+      box-shadow: 0 8px 24px var(--shadow);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+    .question-img-wrap {
+      flex: 1;
+      min-width: 200px;
+      text-align: center;
+    }
+    .question-img-wrap img {
+      max-width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #e8e4e0;
+      box-shadow: inset 0 0 0 1px var(--card-edge);
+    }
+    .stats {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      font-size: 1rem;
+    }
+    .stats strong { color: var(--accent-hover); font-size: 1.25rem; }
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #3a3632;
+      box-shadow: 0 4px 16px var(--shadow);
+    }
+    .msg {
+      min-height: 2.5rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-top: 0.75rem;
+    }
+    .msg.ok { color: var(--ok); }
+    .msg.bad { color: var(--bad); }
+    .msg.neutral { color: var(--muted); }
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--accent);
+      color: #f8f6f3;
+      padding: 0.7rem 1.4rem;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      letter-spacing: 0.08em;
+      box-shadow: 0 4px 14px rgba(123, 140, 126, 0.35);
+      transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(123, 140, 126, 0.45);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .hidden { display: none !important; }
+    #main-wrap.hidden { display: none !important; }
+    #end-screen {
+      text-align: center;
+      padding: min(8vh, 3rem) 1rem 2rem;
+      min-height: 100vh;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #end-screen .success-title {
+      margin: 0 0 1.25rem;
+      font-size: clamp(2.75rem, 12vw, 4.5rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent-hover);
+      text-shadow: 0 2px 0 rgba(255,255,255,0.5);
+      animation: success-pop 0.65s ease-out both;
+    }
+    @keyframes success-pop {
+      0% { opacity: 0; transform: scale(0.88); }
+      70% { opacity: 1; transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    #end-screen .score-line {
+      margin: 0 0 1.75rem;
+      font-size: 1.15rem;
+      color: var(--muted);
+    }
+    #end-screen .score-line strong {
+      font-size: 1.5rem;
+      color: var(--rose-dust);
+    }
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(92, 85, 76, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 1.5rem;
+    }
+    #start-overlay .box {
+      text-align: center;
+      background: var(--card);
+      padding: 2rem 2.5rem;
+      border-radius: 20px;
+      border: 1px solid var(--card-edge);
+      box-shadow: 0 16px 48px rgba(74, 67, 60, 0.15);
+    }
+    #start-overlay .btn-start-big {
+      margin-top: 0;
+      padding: 0.95rem 2.75rem;
+      font-size: 1.15rem;
+    }
+    #start-overlay.hidden { display: none !important; }
+    audio.preload-audio { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="start-overlay">
+    <div class="box">
+      <button type="button" class="btn btn-start-big" id="btn-start">遊戲開始</button>
+    </div>
+  </div>
+
+  <div id="main-wrap">
+  <h1>動物 QR 挑戰</h1>
+  <p class="sub">共 10 題，不限時；每局題目隨機，且每局都會出現狗、貓、牛、羊四種動物（相鄰兩題不會是同一種）。掃描 QR 成功後會播放對應音檔。請確認每個 QR 內容為純數字 1～4。</p>
+  <div class="legend">
+    QR <span>1</span> 狗 · <span>2</span> 貓 · <span>3</span> 牛 · <span>4</span> 羊
+  </div>
+
+  <div id="game-screen">
+    <div class="panel">
+      <div class="stats">
+        <div>第 <strong id="q-num">1</strong> / 10 題</div>
+        <div>得分 <strong id="score">0</strong></div>
+      </div>
+    </div>
+
+    <div class="panel row">
+      <div class="question-img-wrap">
+        <p style="margin-top:0;color:var(--muted);font-size:0.9rem;">請掃描與此圖相同動物的 QR Code</p>
+        <img id="q-image" alt="題目圖片" />
+      </div>
+      <div style="flex:1;min-width:260px;">
+        <p style="margin-top:0;color:var(--muted);font-size:0.9rem;">掃描器（需相機權限）</p>
+        <div id="reader"></div>
+        <div id="feedback" class="msg neutral"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="end-screen" class="hidden">
+    <h2 class="success-title">挑戰成功</h2>
+    <p class="score-line">總分 <strong id="final-score">0</strong> / 10</p>
+    <button type="button" class="btn" id="btn-restart">再玩一次</button>
+  </div>
+
+  <audio id="audio1" class="preload-audio" preload="auto" playsinline src="assets/audio/1.mp3"></audio>
+  <audio id="audio2" class="preload-audio" preload="auto" playsinline src="assets/audio/2.mp3"></audio>
+  <audio id="audio3" class="preload-audio" preload="auto" playsinline src="assets/audio/3.mp3"></audio>
+  <audio id="audio4" class="preload-audio" preload="auto" playsinline src="assets/audio/4.mp3"></audio>
+
+  <script>
+    (function () {
+      const TOTAL = 10;
+      const NAMES = { 1: "狗", 2: "貓", 3: "牛", 4: "羊" };
+      const ASSET_ROOT = "assets";
+
+      function assetPath(kind, n) {
+        if (kind === "img") return ASSET_ROOT + "/images/" + n + ".png";
+        if (kind === "audio") return ASSET_ROOT + "/audio/" + n + ".mp3";
+        return "";
+      }
+
+      let questions = [];
+      let qIndex = 0;
+      let score = 0;
+      let scanner = null;
+      let scanning = false;
+      let lastScanAt = 0;
+      const SCAN_DEBOUNCE_MS = 800;
+      let audioUnlocked = false;
+      let currentAudio = null;
+
+      const el = (id) => document.getElementById(id);
+
+      function buildQuestions() {
+        const MAX = 800;
+        for (let attempt = 0; attempt < MAX; attempt++) {
+          const out = [];
+          for (let i = 0; i < TOTAL; i++) {
+            const prev = i > 0 ? out[i - 1] : null;
+            const choices = [1, 2, 3, 4].filter(function (n) {
+              return prev === null || n !== prev;
+            });
+            out.push(choices[Math.floor(Math.random() * choices.length)]);
+          }
+          const seen = new Set(out);
+          if (seen.has(1) && seen.has(2) && seen.has(3) && seen.has(4)) {
+            return out;
+          }
+        }
+        return [1, 2, 3, 4, 1, 2, 3, 4, 1, 2];
+      }
+
+      function parseQrNumber(text) {
+        if (!text || typeof text !== "string") return null;
+        const t = text.trim();
+        if (/^[1-4]$/.test(t)) return parseInt(t, 10);
+        const n = parseInt(t, 10);
+        if (n >= 1 && n <= 4) return n;
+        const digits = t.match(/[1-4]/g);
+        if (digits && digits.length) return parseInt(digits[digits.length - 1], 10);
+        return null;
+      }
+
+      async function unlockAudioFromGesture() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          try {
+            const ctx = new Ctx();
+            await ctx.resume();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            gain.gain.value = 0;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.02);
+          } catch (e) {}
+        }
+        for (let i = 1; i <= 4; i++) {
+          const a = el("audio" + i);
+          if (!a) continue;
+          try {
+            a.volume = 0;
+            await a.play();
+            a.pause();
+            a.currentTime = 0;
+            a.volume = 1;
+          } catch (e) {}
+        }
+        audioUnlocked = true;
+      }
+
+      function playSound(num) {
+        if (currentAudio) {
+          try {
+            currentAudio.pause();
+          } catch (e) {}
+          currentAudio = null;
+        }
+        const a = new Audio(assetPath("audio", num));
+        a.preload = "auto";
+        a.setAttribute("playsinline", "");
+        currentAudio = a;
+        const p = a.play();
+        if (p && typeof p.then === "function") {
+          p.catch(function (err) {
+            currentAudio = null;
+            var msg = "無法播放音檔。";
+            if (!audioUnlocked) msg += "請先按「遊戲開始」。";
+            else if (err && err.message) msg += "（" + err.message + "）";
+            el("feedback").textContent = msg;
+            el("feedback").className = "msg bad";
+          });
+        }
+      }
+
+      function showQuestion() {
+        if (qIndex >= TOTAL) return endGame();
+        const target = questions[qIndex];
+        el("q-num").textContent = String(qIndex + 1);
+        el("q-image").src = assetPath("img", target);
+        el("feedback").textContent = "";
+        el("feedback").className = "msg neutral";
+      }
+
+      function nextQuestion() {
+        qIndex++;
+        if (qIndex >= TOTAL) {
+          endGame();
+          return;
+        }
+        showQuestion();
+      }
+
+      function onScanSuccess(decodedText) {
+        const now = Date.now();
+        if (now - lastScanAt < SCAN_DEBOUNCE_MS) return;
+        lastScanAt = now;
+
+        const scanned = parseQrNumber(decodedText);
+        if (scanned == null) {
+          el("feedback").textContent = "無法辨識 QR，請確認內容為 1～4。";
+          el("feedback").className = "msg bad";
+          return;
+        }
+
+        playSound(scanned);
+
+        const target = questions[qIndex];
+        if (scanned === target) {
+          score++;
+          el("score").textContent = String(score);
+          el("feedback").textContent = "正確！（" + NAMES[scanned] + "）";
+          el("feedback").className = "msg ok";
+          setTimeout(() => nextQuestion(), 900);
+        } else {
+          el("feedback").textContent =
+            "錯誤：你掃到的是 " + NAMES[scanned] + "，請換成正確的 QR。";
+          el("feedback").className = "msg bad";
+        }
+      }
+
+      async function startScanner() {
+        if (typeof Html5Qrcode === "undefined") {
+          el("feedback").textContent = "掃描函式庫載入失敗，請檢查網路後重新整理。";
+          return;
+        }
+        scanner = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+        try {
+          await scanner.start(
+            { facingMode: "environment" },
+            config,
+            onScanSuccess,
+            () => {}
+          );
+          scanning = true;
+        } catch (e) {
+          el("feedback").textContent =
+            "無法啟動相機：" + (e && e.message ? e.message : "請允許相機權限並使用 HTTPS 或 localhost。");
+          el("feedback").className = "msg bad";
+        }
+      }
+
+      async function stopScanner() {
+        if (scanner && scanning) {
+          try {
+            await scanner.stop();
+          } catch (e) {}
+          scanning = false;
+        }
+        scanner = null;
+        el("reader").innerHTML = "";
+      }
+
+      function endGame() {
+        stopScanner();
+        el("main-wrap").classList.add("hidden");
+        el("end-screen").classList.remove("hidden");
+        el("final-score").textContent = String(score);
+      }
+
+      async function restart() {
+        await stopScanner();
+        qIndex = 0;
+        score = 0;
+        questions = buildQuestions();
+        el("score").textContent = "0";
+        el("end-screen").classList.add("hidden");
+        el("main-wrap").classList.remove("hidden");
+        showQuestion();
+        startScanner();
+      }
+
+      el("btn-restart").addEventListener("click", restart);
+
+      el("btn-start").addEventListener("click", async function () {
+        await unlockAudioFromGesture();
+        el("start-overlay").classList.add("hidden");
+        questions = buildQuestions();
+        qIndex = 0;
+        score = 0;
+        el("score").textContent = "0";
+        showQuestion();
+        startScanner();
+      });
+    })();
+  </script>
+</body>
+</html>
